@@ -1,15 +1,16 @@
 {
- "generatedAt": "2026-11-29T11:27:38.143Z",
- "startedAt": "2026-11-29T11:26:57.636Z",
- "total": 90,
- "newestRecordAt": "2026-11-29T10:30:49.000Z",
+ "generatedAt": "2026-11-29T19:30:13.420Z",
+ "startedAt": "2026-11-29T19:29:16.179Z",
+ "total": 75,
+ "newestRecordAt": "2026-11-29T19:17:16.000Z",
  "sources": [
   {
    "id": "gdelt",
    "name": "GDELT",
-   "ok": true,
-   "count": 29,
-   "ms": 13398
+   "ok": false,
+   "count": 0,
+   "ms": 11160,
+   "error": "HTTP 429"
   },
   {
    "id": "x",
@@ -25,35 +26,35 @@
    "name": "Radio Okapi",
    "ok": true,
    "count": 50,
-   "ms": 239
+   "ms": 526
   },
   {
    "id": "actualite",
    "name": "Actualité.cd",
    "ok": true,
    "count": 10,
-   "ms": 129
+   "ms": 1522
   },
   {
    "id": "reliefweb",
    "name": "ReliefWeb RDC",
    "ok": true,
-   "count": 0,
-   "ms": 10
+   "count": 20,
+   "ms": 557
   },
   {
    "id": "un_news",
    "name": "UN News",
    "ok": true,
    "count": 11,
-   "ms": 23
+   "ms": 114
   },
   {
    "id": "opensky",
    "name": "OpenSky (ADS-B)",
    "ok": false,
    "count": 0,
-   "ms": 299,
+   "ms": 555,
    "error": "format inattendu"
   }
  ],
