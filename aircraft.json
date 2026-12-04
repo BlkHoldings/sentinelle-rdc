@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-03T16:00:06.339Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-04T08:55:48.311Z","total":1,"aircraft":[{"icao":"4843f2","callsign":"KLM596","country":"Kingdom of the Netherlands","lon":13.4049,"lat":-9.3847,"alt":10363.2,"onGround":false,"velocity":250.23,"heading":343.76}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
