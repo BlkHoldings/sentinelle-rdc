@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-05T00:36:45.719Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-05T08:45:31.687Z","total":1,"aircraft":[{"icao":"040245","callsign":"SKK077","country":"Ethiopia","lon":12.9963,"lat":-8.4447,"alt":5943.6,"onGround":false,"velocity":197.47,"heading":324.12}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
