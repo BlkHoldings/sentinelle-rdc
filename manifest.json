@@ -1,15 +1,15 @@
 {
- "generatedAt": "2026-12-07T03:44:08.382Z",
- "startedAt": "2026-12-07T03:43:30.785Z",
- "total": 84,
- "newestRecordAt": "2026-12-06T22:36:50.000Z",
+ "generatedAt": "2026-12-07T14:38:43.446Z",
+ "startedAt": "2026-12-07T14:38:10.433Z",
+ "total": 75,
+ "newestRecordAt": "2026-12-07T14:16:45.000Z",
  "sources": [
   {
    "id": "gdelt",
    "name": "GDELT",
    "ok": true,
-   "count": 8,
-   "ms": 14539
+   "count": 6,
+   "ms": 14629
   },
   {
    "id": "x",
@@ -25,35 +25,36 @@
    "name": "Radio Okapi",
    "ok": true,
    "count": 50,
-   "ms": 263
+   "ms": 421
   },
   {
    "id": "actualite",
    "name": "Actualité.cd",
    "ok": true,
    "count": 10,
-   "ms": 9059
+   "ms": 817
   },
   {
    "id": "reliefweb",
    "name": "ReliefWeb RDC",
    "ok": true,
    "count": 20,
-   "ms": 878
+   "ms": 243
   },
   {
    "id": "un_news",
    "name": "UN News",
    "ok": true,
-   "count": 10,
-   "ms": 128
+   "count": 9,
+   "ms": 732
   },
   {
    "id": "opensky",
    "name": "OpenSky (ADS-B)",
-   "ok": true,
-   "count": 1,
-   "ms": 491
+   "ok": false,
+   "count": 0,
+   "ms": 436,
+   "error": "format inattendu"
   }
  ],
  "note": "Instantané de sources ouvertes, collecté côté serveur. Aucune interception. Un signalement de presse n’est pas un fait vérifié."
