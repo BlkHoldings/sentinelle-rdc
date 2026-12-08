@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-08T03:59:06.945Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-08T15:19:07.773Z","total":1,"aircraft":[{"icao":"00b356","callsign":"ABS630","country":"South Africa","lon":13.3587,"lat":-8.4372,"alt":11277.6,"onGround":false,"velocity":234.63,"heading":150.01}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
