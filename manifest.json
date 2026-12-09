@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-08T15:19:07.774Z",
- "startedAt": "2026-12-08T15:18:07.902Z",
- "total": 72,
- "newestRecordAt": "2026-12-08T15:04:28.000Z",
+ "generatedAt": "2026-12-09T01:24:25.848Z",
+ "startedAt": "2026-12-09T01:23:24.173Z",
+ "total": 73,
+ "newestRecordAt": "2026-12-08T22:33:04.000Z",
  "sources": [
   {
    "id": "gdelt",
@@ -26,35 +26,36 @@
    "name": "Radio Okapi",
    "ok": true,
    "count": 50,
-   "ms": 659
+   "ms": 430
   },
   {
    "id": "actualite",
    "name": "Actualité.cd",
    "ok": true,
    "count": 10,
-   "ms": 869
+   "ms": 1929
   },
   {
    "id": "reliefweb",
    "name": "ReliefWeb RDC",
    "ok": true,
    "count": 20,
-   "ms": 1288
+   "ms": 710
   },
   {
    "id": "un_news",
    "name": "UN News",
    "ok": true,
    "count": 9,
-   "ms": 186
+   "ms": 179
   },
   {
    "id": "opensky",
    "name": "OpenSky (ADS-B)",
-   "ok": true,
-   "count": 1,
-   "ms": 424
+   "ok": false,
+   "count": 0,
+   "ms": 495,
+   "error": "format inattendu"
   }
  ],
  "note": "Instantané de sources ouvertes, collecté côté serveur. Aucune interception. Un signalement de presse n’est pas un fait vérifié."
