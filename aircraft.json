@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-17T10:17:40.663Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-17T16:48:06.364Z","total":1,"aircraft":[{"icao":"06a1b3","callsign":"A7GAB","country":"Qatar","lon":13.2709,"lat":-8.7518,"alt":358.14,"onGround":false,"velocity":38.29,"heading":173.83}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
