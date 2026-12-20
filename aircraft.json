@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-20T01:40:38.683Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-20T07:34:23.876Z","total":1,"aircraft":[{"icao":"00b89b","callsign":"LMG280","country":"South Africa","lon":13.2177,"lat":-8.8725,"alt":259.08,"onGround":false,"velocity":77.67,"heading":229.03}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
