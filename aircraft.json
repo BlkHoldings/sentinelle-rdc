@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-20T18:42:41.580Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-20T22:06:39.200Z","total":1,"aircraft":[{"icao":"406b0a","callsign":"BAW42","country":"United Kingdom","lon":13.4143,"lat":-9.4168,"alt":10363.2,"onGround":false,"velocity":252.35,"heading":343.78}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
