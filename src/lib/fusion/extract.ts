@@ -23,15 +23,25 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  foldKey, lookupPlace, PLACES, MAX_PLACE_TOKENS,
+  foldKey, lookupFoldedPlace, PLACES, MAX_PLACE_TOKENS,
   PROVINCE_CENTROIDS, type Place,
 } from './gazetteer';
 import {
-  lookupActor, ACTORS, MAX_ACTOR_TOKENS, type Actor,
+  lookupFoldedActor, ACTORS, MAX_ACTOR_TOKENS, type Actor,
 } from './actors';
+import { findCue } from './cues';
 
-const placeKeys = (p: Place) => [p.name, ...(p.aliases ?? [])].map(foldKey);
-const actorKeys = (a: Actor) => [a.name, ...a.aliases].map(foldKey);
+/** Folded names per entity, computed once: the matcher asks constantly. */
+function memoKeys<T extends object>(names: (e: T) => string[]): (e: T) => string[] {
+  const memo = new WeakMap<T, string[]>();
+  return (e) => {
+    let k = memo.get(e);
+    if (!k) memo.set(e, (k = names(e).map(foldKey)));
+    return k;
+  };
+}
+const placeKeys = memoKeys<Place>((p) => [p.name, ...(p.aliases ?? [])]);
+const actorKeys = memoKeys<Actor>((a) => [a.name, ...a.aliases]);
 
 export interface Span {
   text: string;
@@ -62,6 +72,8 @@ export interface Extraction {
   /** The hedging/attribution cue that set `certainty`, for explainability. */
   certainty_cue?: string;
   tokens: string[];
+  /** Tokens belonging to the headline; 0 when there is none. */
+  headline_tokens: number;
 }
 
 /* ── Tokenisation ────────────────────────────────────────────────── */
@@ -100,15 +112,22 @@ export function editDistance(a: string, b: string, max = 2): number {
   return prev[n];
 }
 
-/** Fuzzy tolerance scales with length: no fuzz below 5 chars (too many
- *  false hits — "Beni"/"Bени"/"Deni"), 1 edit to 8 chars, 2 above. */
+/** Fuzzy tolerance scales with length: 1 edit for 7 and 8 characters, 2
+ *  above. Shorter words are excluded: on real press copy "santé" was
+ *  read as Sange and "faire" as the FPIC militia ("zaïre"). */
 function fuzzBudget(len: number): number {
-  if (len < 5) return 0;
+  if (len < 7) return 0;
   if (len <= 8) return 1;
   return 2;
 }
 
 /* ── Generic longest-match scanner ──────────────────────────────── */
+
+/* Ordinary words and other toponyms within an edit or two of an entity
+   name. Found by running the matcher over five weeks of collected press. */
+const NEVER_FUZZY = new Set([
+  'katanga', 'kasenya', 'mazenga', 'kambala', 'kisangara', 'mahembe', 'habitat',
+]);
 
 interface ScanHit<T> { entity: T; start: number; end: number; score: number; text: string }
 
@@ -141,7 +160,7 @@ function scan<T>(
       // candidate space and produces nonsense matches.
       if (span !== 1) continue;
       const budget = fuzzBudget(phrase.length);
-      if (budget === 0) continue;
+      if (budget === 0 || NEVER_FUZZY.has(phrase)) continue;
 
       let best: T | undefined;
       let bestD = budget + 1;
@@ -224,6 +243,7 @@ const NUMERALS: Record<string, number> = {
   quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50,
   soixante: 60, cent: 100, cents: 100, mille: 1000, milliers: 1000,
   dizaines: 10, centaines: 100,
+  dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30, cinquantaine: 50, centaine: 100,
   // Swahili
   moja: 1, mbili: 2, tatu: 3, nne: 4, tano: 5, sita: 6, saba: 7, nane: 8,
   tisa: 9, kumi: 10, ishirini: 20, thelathini: 30, hamsini: 50, mia: 100, elfu: 1000,
@@ -239,26 +259,49 @@ function numAt(tokens: string[], i: number): number | null {
   return null;
 }
 
+const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+/* A number followed by one of these is a date, an age or a measure — not
+   a head count. */
+const NOT_A_COUNT = new Set([
+  ...MONTHS, 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'ans', 'an', 'mois', 'jours', 'jour', 'semaines', 'heures', 'h', 'km', 'kilometres', 'metres', 'm', 'dollars', 'usd',
+  'fc', 'francs', 'tonnes', 'kg', 'pour', 'millions', 'milliards', 'villages', 'localites', 'incidents', 'attaques', 'years', 'days', 'months',
+]);
+
+function countAt(tokens: string[], i: number): number | null {
+  const n = numAt(tokens, i);
+  if (n == null || NOT_A_COUNT.has(tokens[i + 1])) return null;
+  if (/^\d{4}$/.test(tokens[i]) && n >= 1990 && n <= 2035) return null; // a year
+  return n;
+}
+
 /* Casualty cue words → which bucket they fill. Ordered so that the
    longest/most specific cue is checked first. */
 const CASUALTY_CUES: { keys: string[]; field: 'fatalities' | 'injured' | 'abducted' | 'displaced' }[] = [
-  { field: 'fatalities', keys: ['morts','mort','tues','tue','tuees','decedes','deces','victimes','cadavres','peris','abattus','wamekufa','waliouawa','waliokufa','marehemu','bakufi','bawei','killed','dead','fatalities'] },
+  { field: 'fatalities', keys: ['morts','mort','mortes','tues','tue','tuees','tuee','decedes','deces','cadavres','peris','abattus','wamekufa','waliouawa','waliokufa','marehemu','bakufi','bawei','killed','dead','fatalities'] },
   { field: 'injured',    keys: ['blesses','blesse','blessees','wounded','injured','majeruhi','waliojeruhiwa','bazoki'] },
   { field: 'abducted',   keys: ['enleves','enleve','enlevees','kidnappes','otages','abducted','kidnapped','waliotekwa','watekwa'] },
   { field: 'displaced',  keys: ['deplaces','deplace','deplacees','refugies','fuient','fui','displaced','wakimbizi','waliokimbia','bakimi'] },
 ];
 
+/* Deaths from disease are not conflict casualties. In a report about an
+   epidemic only words that can mean killing are counted. */
+const EPIDEMIC = new Set(['ebola', 'cholera', 'rougeole', 'mpox', 'epidemie', 'paludisme', 'measles', 'mortalite']);
+const KILLED = new Set(['tues', 'tue', 'tuees', 'tuee', 'abattus', 'waliouawa', 'killed']);
+
 function extractCasualties(tokens: string[]): Extraction['casualties'] {
   const out: Extraction['casualties'] = {};
+  const epidemic = tokens.some((t) => EPIDEMIC.has(t));
   for (let i = 0; i < tokens.length; i++) {
     const cue = CASUALTY_CUES.find((c) => c.keys.includes(tokens[i]));
     if (!cue) continue;
+    if (epidemic && cue.field === 'fatalities' && !KILLED.has(tokens[i])) continue;
     // Look backwards up to 4 tokens ("au moins douze civils tués"), then
     // forwards up to 3 ("tués: 12", "morts au nombre de 7").
     let n: number | null = null;
-    for (let k = 1; k <= 4 && n == null; k++) n = numAt(tokens, i - k);
-    for (let k = 1; k <= 3 && n == null; k++) n = numAt(tokens, i + k);
-    if (n == null) continue;
+    for (let k = 1; k <= 4 && n == null && tokens[i - k] !== 'dont'; k++) n = countAt(tokens, i - k);
+    for (let k = 1; k <= 3 && n == null && tokens[i + k] !== 'dont'; k++) n = countAt(tokens, i + k);
+    if (!n) continue;
     // "des dizaines de morts" → 10 is a floor, not a count; keep the max
     // observed so a later, more specific figure wins.
     const prev = out[cue.field];
@@ -293,7 +336,7 @@ function resolveTime(
   const folded = foldKey(text);
 
   // Explicit clock time — "vers 05h30", "à 21:15", "saa nne".
-  const clock = folded.match(/(?:vers|a|autour de|environ)?\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/);
+  const clock = folded.match(/\b(\d{1,2})\s*(?:h|heures)(?:\s*(\d{2}))?\b/);
 
   // "il y a N heures/jours"
   const ago = folded.match(/il y a (\d+|un|une|deux|trois|quatre|cinq|six|sept)\s+(minutes?|heures?|jours?)/);
@@ -307,8 +350,21 @@ function resolveTime(
     };
   }
 
+  /* A written date ("vendredi 18 décembre") is the best evidence there is.
+     Dates far from publication belong to background or photo captions. */
+  for (const m of folded.matchAll(/\b(\d{1,2})(?:er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)(?: (\d{4}))?\b/g)) {
+    const pub = new Date(base);
+    const month = MONTHS.indexOf(m[2]);
+    let year = m[3] ? +m[3] : pub.getUTCFullYear();
+    if (!m[3] && month > pub.getUTCMonth()) year -= 1;
+    const t = Date.UTC(year, month, +m[1], 12);
+    const ageDays = (base - t) / 86_400_000;
+    if (ageDays < -0.6 || ageDays > 14) continue;
+    return { iso: new Date(Math.min(t, base)).toISOString(), uncertainty_min: 720 };
+  }
+
   for (const cue of TIME_CUES) {
-    const hit = cue.keys.find((k) => folded.includes(k));
+    const hit = findCue(folded, cue.keys);
     if (!hit) continue;
     let t = base + cue.offsetMin * 60_000;
     let unc = cue.uncertaintyMin;
@@ -330,7 +386,8 @@ function resolveTime(
   const wd = WEEKDAYS.findIndex((d) => tokens.includes(d));
   if (wd >= 0) {
     const now = new Date(base);
-    const delta = (now.getUTCDay() - wd + 7) % 7 || 7;
+    // "ce lundi" in a piece published on Monday is today, not last week.
+    const delta = (now.getUTCDay() - wd + 7) % 7;
     return {
       iso: new Date(base - delta * 86_400_000).toISOString(),
       uncertainty_min: 720,
@@ -357,7 +414,7 @@ function resolveTime(
    personnes" systematically over-confidences the whole feed. */
 
 const DENIAL_CUES = [
-  'dement', 'dementi', 'nie', 'nient', 'rejette', 'rejettent', 'faux',
+  '=dement', '=dementi', '=nie', '=nient', 'rejette les accusations', 'rejettent les accusations', 'fausse information', 'fausse rumeur',
   'infondee', 'infondees', 'aucune attaque', 'pas eu lieu', 'rumeur infondee',
   'denies', 'denied', 'anakanusha', 'si kweli',
 ];
@@ -379,9 +436,10 @@ const ATTRIBUTION_CUES = [
 
 function detectCertainty(text: string): { certainty: Certainty; cue?: string } {
   const f = foldKey(text);
-  for (const c of DENIAL_CUES)      if (f.includes(c)) return { certainty: 'denied', cue: c };
-  for (const c of HEDGE_CUES)       if (f.includes(c)) return { certainty: 'hedged', cue: c };
-  for (const c of ATTRIBUTION_CUES) if (f.includes(c)) return { certainty: 'attributed', cue: c };
+  let c: string | undefined;
+  if ((c = findCue(f, DENIAL_CUES)))      return { certainty: 'denied', cue: c };
+  if ((c = findCue(f, HEDGE_CUES)))       return { certainty: 'hedged', cue: c };
+  if ((c = findCue(f, ATTRIBUTION_CUES))) return { certainty: 'attributed', cue: c };
   return { certainty: 'asserted' };
 }
 
@@ -394,16 +452,17 @@ export function extract(text: string, publishedAt: string): Extraction {
     tokens, MAX_PLACE_TOKENS,
     (phrase) => placesStartingWith(phrase[0]),
     placeKeys,
-    (phrase) => lookupPlace(phrase),
+    lookupFoldedPlace,
   );
   const actorHits = scan<Actor>(
     tokens, MAX_ACTOR_TOKENS,
     (phrase) => actorsStartingWith(phrase[0]),
     actorKeys,
-    (phrase) => lookupActor(phrase),
+    lookupFoldedActor,
   );
 
   const { certainty, cue } = detectCertainty(text);
+  const headlineEnd = text.indexOf('. ');
 
   return {
     lang: detectLanguage(text),
@@ -413,11 +472,13 @@ export function extract(text: string, publishedAt: string): Extraction {
     actors: actorHits.map((h) => ({
       actor: h.entity, text: h.text, start: h.start, end: h.end, score: h.score,
     })),
-    casualties: extractCasualties(tokens),
+    // "5 000 civils" and "3,200 people" are one number, not two tokens.
+    casualties: extractCasualties(tokenize(text.replace(/(\d)[\s\u00a0\u202f.,](?=\d{3}(?!\d))/g, '$1'))),
     when: resolveTime(text, tokens, publishedAt),
     certainty,
     certainty_cue: cue,
     tokens,
+    headline_tokens: headlineEnd > 15 ? tokenize(text.slice(0, headlineEnd)).length : 0,
   };
 }
 
@@ -434,8 +495,11 @@ export function resolveLocation(ex: Extraction): {
 } | null {
   if (!ex.places.length) return null;
 
-  const specific = ex.places
-    .filter((p) => p.place.kind !== 'province' && p.place.kind !== 'feature')
+  // Where it happened is in the headline; the body also lists where the
+  // displaced came from, where the ministry sits, where the photo was taken.
+  const settlements = ex.places.filter((p) => p.place.kind !== 'province' && p.place.kind !== 'feature');
+  const inHeadline = settlements.filter((p) => p.start < ex.headline_tokens);
+  const specific = (inHeadline.length ? inHeadline : settlements)
     .sort((a, b) =>
       (b.score - a.score) ||
       (a.place.radius_km - b.place.radius_km) ||

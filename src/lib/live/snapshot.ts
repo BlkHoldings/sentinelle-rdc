@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    The one source that is always populated, because a server collects it
-   around the clock (scripts/collect.mjs, run every 30 minutes by GitHub
+   around the clock (scripts/collect.mjs, scheduled twice an hour by GitHub
    Actions) rather than depending on a visitor's browser.
 
    The snapshot lives on the repository's `data` branch and is read
@@ -50,10 +50,10 @@ export interface Snapshot {
 export const SNAPSHOT_META: LiveSourceMeta = {
   id: 'snapshot',
   label: 'Collecteur 24h/24 (presse + GDELT)',
-  purpose: 'Instantané collecté côté serveur toutes les 30 min : presse congolaise (Radio Okapi, Actualité.cd), ReliefWeb, UN News, GDELT. Alimente le moteur de fusion même navigateur fermé.',
+  purpose: 'Instantané collecté côté serveur plusieurs fois par jour (30 min visées, GitHub espace souvent les passages), 30 jours conservés : presse congolaise (Radio Okapi, Actualité.cd), ReliefWeb, UN News, GDELT. Alimente le moteur de fusion même navigateur fermé.',
   provider: 'GitHub Actions → branche data',
   docs: 'https://github.com/BlkHoldings/sentinelle-rdc/tree/data',
-  cadence: '30 min',
+  cadence: '30 min visées, souvent 3 à 10 h',
   requiresKey: false,
 };
 
@@ -107,6 +107,6 @@ export const AIRCRAFT_META: LiveSourceMeta = {
   purpose: 'Aviation publique au-dessus de la zone, collectée côté serveur. Données de sécurité aérienne — pas de surveillance d’individus.',
   provider: 'OpenSky Network',
   docs: 'https://opensky-network.org/',
-  cadence: '30 min',
+  cadence: '30 min visées, souvent 3 à 10 h',
   requiresKey: false,
 };

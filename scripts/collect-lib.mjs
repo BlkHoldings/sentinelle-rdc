@@ -136,12 +136,32 @@ export function normGdelt(articles) {
   return out;
 }
 
+/** Feed bodies carry CMS residue ahead of the first sentence: a photo
+ *  caption cut out of an <img alt="…"> attribute, or "Image media author
+ *  date section". A caption names places and scenes from *other* stories,
+ *  so left in, it misplaces and mislabels the report. Idempotent, so it
+ *  can also be run over records collected before it existed. */
+export function cleanText(text) {
+  let t = (text ?? '').replace(/\s+/g, ' ').trim();
+  const cut = t.indexOf('. ');
+  if (cut > 0) {
+    const title = t.slice(0, cut);
+    let body = t.slice(cut + 2);
+    body = body.replace(/^[^>]{0,400}?["”»]?\s*\/>\s*/, '');
+    body = body.replace(/^.{0,400}?Image media .{0,60}?\d{2}\/\d{2}\/\d{4} - \d{2}:\d{2}\s*/, '');
+    body = body.replace(/^(Société|Sécurité|Politique|Sport|Santé|Économie|Economie|Culture|Justice|Environnement|Actualité|Provinces?|Monde|Afrique|Médias?|Education|Éducation|Femme|Mines|Diplomatie)\s+(?=[A-ZÀ-Ý«"“])/, '');
+    body = body.replace(/\s*En savoir plus sur .*$/, '').replace(/Please refer to the attached \w+\.\s*/g, '');
+    t = body ? `${title}. ${body}` : `${title}.`;
+  }
+  return t;
+}
+
 /** RSS items from one feed → normalised wire records, DRC-filtered. */
 export function normFeed(items, { filter = true } = {}) {
   const out = [];
   for (const it of items ?? []) {
     if (!/^https?:\/\//i.test(it.link) || !it.title) continue;
-    const body = `${it.title}. ${it.desc ?? ''}`.trim();
+    const body = cleanText(`${it.title}. ${it.desc ?? ''}`);
     if (filter && !isDrcRelevant(body)) continue;
     const type = sourceTypeForUrl(it.link);
     out.push({
@@ -149,7 +169,7 @@ export function normFeed(items, { filter = true } = {}) {
       source_id: `rss:${it.link}`,
       handle: hostOf(it.link),
       url: it.link,
-      text: body.length > 500 ? body.slice(0, 497) + '…' : body,
+      text: body.length > 700 ? body.slice(0, 697) + '…' : body,
       created_at: it.date || new Date().toISOString(),
       lang: /actualite|radiookapi|7sur7|politico/.test(it.link) ? 'fr' : 'unknown',
       collector: 'rss',
@@ -201,11 +221,14 @@ export function stripTcoLinks(t) {
 }
 
 /** Merge, dedupe by source_id, drop anything older than `maxAgeH`,
- *  newest first, capped. */
-export function buildWire(lists, { now = Date.now(), maxAgeH = 96, cap = 500 } = {}) {
+ *  newest first, capped. Thirty days, because the feeds only expose their
+ *  last few dozen items: without the history there is no earlier period to
+ *  compare this week with, and no baseline for the cluster scan. */
+export function buildWire(lists, { now = Date.now(), maxAgeH = 720, cap = 1500 } = {}) {
   const byId = new Map();
   for (const list of lists) for (const r of list) {
-    if (!byId.has(r.source_id)) byId.set(r.source_id, r);
+    // Fresh lists come first, so a corrected article replaces its old copy.
+    if (r?.source_id && !byId.has(r.source_id)) byId.set(r.source_id, r.collector === 'rss' ? { ...r, text: cleanText(r.text) } : r);
   }
   const cutoff = now - maxAgeH * 3_600_000;
   return [...byId.values()]

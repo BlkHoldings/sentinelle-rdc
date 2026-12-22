@@ -119,7 +119,7 @@ export const useFusionStore = create<FusionState>((set, get) => ({
   reviewPairs: [],
   stats: {
     ingested: 0, normalized: 0, clusters: 0, duplicatesCollapsed: 0,
-    reports: 0, comparisons: 0, alerts: 0, lastFlushMs: 0,
+    offTopic: 0, reports: 0, comparisons: 0, alerts: 0, lastFlushMs: 0,
   },
   topics: [],
   monitors: [],

@@ -63,7 +63,7 @@ export default function SituationStrip({ onNavigate }: { onNavigate: (v: ViewKey
       </Tile>
       <Tile label={t('kpi.corroborated')}
         value={s.corroboratedShare == null ? dash : `${Math.round(s.corroboratedShare * 100)} %`}
-        sub={seeded && s.total ? t('kpi.simNote', { n: s.simulated, t: s.total }) : undefined}
+        sub={seeded && s.simulated ? t('kpi.simNote', { n: s.simulated, t: s.total }) : undefined}
         onClick={() => onNavigate('regional')} />
       <Tile label={t('kpi.fatalities')} value={seeded ? nf(s.fatalities) : dash} tone={s.fatalities ? 'text-alert' : undefined} />
       <Tile label={t('kpi.humanitarian')} value={seeded ? nf(s.humanitarian) : dash}
