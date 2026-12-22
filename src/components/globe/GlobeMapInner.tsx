@@ -606,12 +606,23 @@ export default function GlobeMapInner() {
 
   const labelledPlaces = useMemo(() => {
     const padLon = (view.e - view.w) * 0.05, padLat = (view.n - view.s) * 0.05;
-    return PLACES
+    const shown = PLACES
       .filter((p) => placeVisibleAt(p, view.zoom)
         && p.lon >= view.w - padLon && p.lon <= view.e + padLon
         && p.lat >= view.s - padLat && p.lat <= view.n + padLat)
-      .sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0))
-      .slice(0, 45);
+      .sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0));
+    /* Largest first; a label that would overprint one already placed is
+       left out until there is room for it (Uvira / Bujumbura). */
+    const world = 512 * 2 ** view.zoom;
+    const boxes: { x: number; y: number; w: number }[] = [];
+    return shown.filter((p) => {
+      const x = ((p.lon + 180) / 360) * world;
+      const y = ((1 - Math.asinh(Math.tan((p.lat * Math.PI) / 180)) / Math.PI) / 2) * world;
+      const w = p.name.length * ((p.pop ?? 0) >= 100_000 ? 9 : 6.5) + 12;
+      if (boxes.some((b) => Math.abs(b.y - y) < 14 && x < b.x + b.w && b.x < x + w)) return false;
+      boxes.push({ x, y, w });
+      return true;
+    }).slice(0, 45);
   }, [view]);
 
   const refGeoJSON = useMemo(() => ({

@@ -151,7 +151,9 @@ export function weeklySeries(daily: DayPoint[]): { label: string; total: number 
     const chunk = daily.slice(i, i + 7);
     out.push({ label: chunk[0].day.slice(5), total: chunk.reduce((a, d) => a + d.total, 0) });
   }
-  return out;
+  // Weeks before the first report were not quiet, they were not collected.
+  const first = out.findIndex((w) => w.total > 0);
+  return first > 0 ? out.slice(first) : out;
 }
 
 export interface Tally { key: string; count: number; fatalities: number; confirmed: number }
@@ -205,17 +207,21 @@ export function situation(events: FusedEvent[], range: TimeRange, now = Date.now
     s.fatalities += e.casualties.fatalities ?? 0;
     s.displaced += e.casualties.displaced ?? 0;
     if (originOf(e) === 'simulated') s.simulated++;
-    const u = lastUpdated(e);
-    if (u > s.freshest) s.freshest = u;
+  }
+  // When a source last published, not when this page last read it: the
+  // latter always says "just now", however old the reports are.
+  for (const e of activeEvents(events)) for (const p of e.provenance) {
+    if (p.source.published_at > s.freshest) s.freshest = p.source.published_at;
   }
   if (cur.length) s.corroboratedShare = backed / cur.length;
   if (Number.isFinite(from)) {
     const span = now - from;
-    const prev = inWin.filter((e) => {
-      const t = new Date(e.timestamp).getTime();
-      return t >= from - span && t < from;
-    }).length;
-    if (prev > 0) s.changePct = ((cur.length - prev) / prev) * 100;
+    const times = inWin.map((e) => new Date(e.timestamp).getTime());
+    const prev = times.filter((t) => t >= from - span && t < from).length;
+    // Without data reaching back over the earlier period, a rise only
+    // measures when collection began. Allow a day (or 10 %) of slack.
+    const covered = times.some((t) => t <= from - span + Math.max(span * 0.1, 86_400_000));
+    if (prev > 0 && covered) s.changePct = ((cur.length - prev) / prev) * 100;
   }
   return s;
 }

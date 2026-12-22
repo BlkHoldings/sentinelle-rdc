@@ -316,8 +316,11 @@ export default function FusionConsole() {
           événements sont soutenus par au moins trois familles de sources indépendantes ;{' '}
           <span className="text-amb">{events.filter((e) => e.independent_sources === 1).length}</span>{' '}
           reposent encore sur une seule et ne devraient pas être exploités sans corroboration.
-          {stats.ingested > stats.reports && (
-            <> {stats.ingested - stats.reports} rapports plus anciens sont sortis de la
+          {stats.offTopic > 0 && (
+            <> {stats.offTopic} rapports ont été écartés : sans rapport avec la sécurité, ou sans lieu ni type identifiable.</>
+          )}
+          {stats.ingested - stats.offTopic > stats.reports && (
+            <> {stats.ingested - stats.offTopic - stats.reports} rapports plus anciens sont sortis de la
             fenêtre de rétention.</>
           )}
         </div>

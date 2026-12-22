@@ -20,7 +20,8 @@
    snapshot refreshes without rebuilding or redeploying the site.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { normGdelt, normFeed, parseFeed, buildWire, normX } from './collect-lib.mjs';
 
@@ -65,6 +66,20 @@ const FEEDS = [
   { id: 'reliefweb',   name: 'ReliefWeb RDC', url: 'https://reliefweb.int/country/cod/rss.xml', filter: false },
   { id: 'un_news',     name: 'UN News',       url: 'https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml', filter: true },
 ];
+
+/** Reports already collected: the current snapshot and, when asked, every
+ *  earlier version of it in the data branch's history. */
+function previousReports() {
+  const lists = [];
+  try { lists.push(JSON.parse(readFileSync(join(OUT_DIR, 'wire.json'), 'utf8'))); } catch { /* first run */ }
+  if (process.env.BACKFILL === 'true') {
+    const git = (...a) => execFileSync('git', ['-C', OUT_DIR, ...a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    for (const sha of git('log', '--since=31 days ago', '--format=%H', '--', 'wire.json').split('\n').filter(Boolean)) {
+      try { lists.push(JSON.parse(git('show', `${sha}:wire.json`))); } catch { /* unreadable version */ }
+    }
+  }
+  return lists.filter(Array.isArray);
+}
 
 async function main() {
   const sources = [];
@@ -134,8 +149,9 @@ async function main() {
   let aircraft = [];
   {
     const r = await get('https://opensky-network.org/api/states/all?lamin=-14&lomin=12&lamax=6&lomax=32', { json: true, timeoutMs: 25_000, retries: 1 });
-    if (r.ok && Array.isArray(r.body?.states)) {
-      aircraft = r.body.states.map((st) => ({
+    // `states: null` is OpenSky's way of saying no aircraft in range.
+    if (r.ok && r.body && 'states' in r.body) {
+      aircraft = (r.body.states ?? []).map((st) => ({
         icao: st[0], callsign: (st[1] || '').trim(), country: st[2],
         lon: st[5], lat: st[6], alt: st[7], onGround: st[8],
         velocity: st[9], heading: st[10],
@@ -146,7 +162,7 @@ async function main() {
     }
   }
 
-  const wire = buildWire(lists);
+  const wire = buildWire([...lists, ...previousReports()]);
   const okSources = sources.filter((s) => s.ok).length;
 
   mkdirSync(OUT_DIR, { recursive: true });
@@ -168,7 +184,7 @@ async function main() {
   for (const s of sources) console.log(`  ${s.ok ? 'OK ' : 'ERR'} ${s.name} ${s.count} (${s.ms}ms)${s.error ? ' — ' + s.error : ''}`);
   // A total collector failure (nothing from any source) exits non-zero so
   // the workflow is marked failed and does not commit an empty snapshot.
-  if (!wire.length && okSources === 0) process.exit(2);
+  if (okSources === 0) process.exit(2);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

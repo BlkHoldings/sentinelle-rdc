@@ -278,9 +278,10 @@ export type TerrainMode = keyof typeof TERRAIN_EXAGGERATION;
 /* ── Style resolution ─────────────────────────────────────────────── */
 
 /* The build draws its own settlement names from the gazetteer; the
-   vector style's town labels would print the same names twice. Country,
-   region, water and road labels are kept. */
-const DUPLICATE_LABELS = /^(place_(city|town|village|suburb|other)|label_(city|town|village|other))/;
+   vector style's town labels would print the same names twice. The same
+   goes for provinces, whose names and outlines come from the boundary
+   file. Country, water and road labels are kept. */
+const DUPLICATE_LABELS = /^(place_(city|town|village|suburb|other)|label_(city|town|village|other)|place_state$|boundary_state$)/;
 
 function tuneVectorStyle(style: StyleSpecification): StyleSpecification {
   return {
@@ -289,14 +290,18 @@ function tuneVectorStyle(style: StyleSpecification): StyleSpecification {
     layers: style.layers
       .filter((l) => !DUPLICATE_LABELS.test(l.id))
       .map((l) => {
+        // French names where OpenStreetMap has them; the default is English.
+        if (l.type === 'symbol' && l.layout?.['text-field'] && /^(place|water)/.test(l.id)) {
+          return { ...l, layout: { ...l.layout, 'text-field': ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']] } };
+        }
         const src = (l as { 'source-layer'?: string })['source-layer'];
         if (l.type === 'background') return { ...l, paint: { ...l.paint, 'background-color': '#0d1014' } };
         /* The stock dark style is tuned for a bare map; under overlays its
            roads and water vanish. Lift them just enough to read as
            context without competing with the data. */
-        if (l.type === 'line' && src === 'transportation') return { ...l, paint: { ...l.paint, 'line-color': '#465264' } };
-        if (l.type === 'fill' && src === 'water') return { ...l, paint: { ...l.paint, 'fill-color': '#13202e' } };
-        if (l.type === 'line' && src === 'waterway') return { ...l, paint: { ...l.paint, 'line-color': '#1f3347' } };
+        if (l.type === 'line' && src === 'transportation') return { ...l, paint: { ...l.paint, 'line-color': '#4c596c' } };
+        if (l.type === 'fill' && src === 'water') return { ...l, paint: { ...l.paint, 'fill-color': '#182a3c' } };
+        if (l.type === 'line' && src === 'waterway') return { ...l, paint: { ...l.paint, 'line-color': '#294560' } };
         if (l.type === 'line' && src === 'boundary') return { ...l, paint: { ...l.paint, 'line-color': '#6b7482' } };
         return l;
       }) as StyleSpecification['layers'],

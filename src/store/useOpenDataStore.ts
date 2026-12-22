@@ -114,10 +114,15 @@ export const useOpenDataStore = create<OpenDataState>((set, get) => ({
     const seen = get().snapIngested;
     const fresh = reports.filter((r) => !seen.has(r.source_id));
     if (!fresh.length) return;
-    useFusionStore.getState().ingestReports(fresh, 'news');
     const next = new Set(seen);
     for (const r of fresh) next.add(r.source_id);
     set({ snapIngested: next });
+    // Thirty days of reports in one go would freeze the page for a second;
+    // newest first, in batches, the current picture is there at once.
+    for (let i = 0; i < fresh.length; i += 150) {
+      if (i) await new Promise((r) => setTimeout(r, 30));
+      useFusionStore.getState().ingestReports(fresh.slice(i, i + 150), 'news');
+    }
   },
 
   async refreshConnectivity() {

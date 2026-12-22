@@ -7,8 +7,16 @@ name: Collect open sources
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # every 30 minutes, UTC
+    # Twice an hour, away from :00 and :30 where GitHub's queue is longest.
+    # GitHub drops many scheduled runs under load: expect hours, not
+    # minutes, between some snapshots. The site shows the real age.
+    - cron: '13,43 * * * *'
   workflow_dispatch:
+    inputs:
+      backfill:
+        description: Rebuild 30 days of reports from the data branch history
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +39,8 @@ jobs:
         with:
           ref: data
           path: data
+          # Full history only when rebuilding from it.
+          fetch-depth: ${{ inputs.backfill && 0 || 1 }}
         continue-on-error: true
 
       - name: Ensure data branch exists
@@ -49,6 +59,10 @@ jobs:
       - name: Collect
         env:
           OUT_DIR: ${{ github.workspace }}/data
+          BACKFILL: ${{ inputs.backfill || false }}
+          # Optional. Unset, both are empty and X is skipped.
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          X_MAX_RESULTS: ${{ secrets.X_MAX_RESULTS }}
         run: node code/scripts/collect.mjs
 
       - name: Commit snapshot if changed

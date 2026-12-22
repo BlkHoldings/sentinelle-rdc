@@ -16,7 +16,7 @@ Espace d'analyse stratégique fondé sur les preuves — RDC et Grands Lacs.
 Le site est statique : seul, il ne collecte que lorsqu'un navigateur est ouvert, et
 il se heurte aux limites CORS (presse congolaise illisible) et au quota par IP de GDELT.
 
-Un **collecteur serveur** (`.github/workflows/collect.yml`, toutes les 30 min) lève ces
+Un **collecteur serveur** (`.github/workflows/collect.yml`, 30 min visées ; GitHub espace souvent les passages de plusieurs heures) lève ces
 deux limites. Il lit des sources **ouvertes et publiques** — rien n'est intercepté — les
 normalise (`scripts/collect.mjs`) et écrit un instantané sur la branche `data` :
 
@@ -52,6 +52,12 @@ Actions. Tant qu'il est absent, X apparaît « à configurer », sans erreur.
 > dépasseriez vite. Réduisez `X_MAX_RESULTS` ou espacez le cron (`collect.yml`) selon votre
 > abonnement. Toutes alimentent le moteur de fusion comme rapports de presse, gradés bas tant
 qu'ils ne sont pas recoupés.
+
+**Historique.** L'instantané garde 30 jours de dépêches (1 500 au plus). Pour le reconstruire
+depuis l'historique de la branche `data` : Actions → *Collect open sources* → *Run workflow* →
+cocher `backfill`.
+
+**Index des lieux.** Positions : OpenStreetMap (ODbL) et GeoNames (CC BY 4.0).
 
 > **Pas d'interception.** Toute collecte porte sur des flux publics qu'on peut ouvrir
 > dans un navigateur. NKOYI ne capte aucune communication privée (radio, téléphone,

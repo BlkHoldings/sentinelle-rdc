@@ -26,7 +26,7 @@ export default function CoordHUD() {
       <div className="panel animate-slide-up shadow-panel w-60">
         <div className="panel-header px-2.5 py-1 flex items-center gap-1.5">
           <div className="w-1 h-1 bg-cyn shrink-0" />
-          <span className="mvn-label">CURSOR TRACK</span>
+          <span className="mvn-label">CURSEUR</span>
           <span className="mvn-label ml-auto text-t3">{PRECISION_LABEL[precision]}</span>
         </div>
         {cursor ? (
@@ -57,7 +57,7 @@ export default function CoordHUD() {
           </div>
         ) : (
           <div className="px-2.5 py-2">
-            <span className="text-t3 text-2xs ">AWAITING INPUT</span>
+            <span className="text-t3 text-2xs ">Survolez la carte</span>
           </div>
         )}
       </div>

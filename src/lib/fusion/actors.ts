@@ -39,12 +39,14 @@ export interface Actor {
 
 export const ACTORS: Actor[] = [
   {
-    name: 'M23', side: 'nsag',
+    name: 'FRN (ex-AFC/M23)', side: 'nsag',
     aor: ['Nord-Kivu', 'Sud-Kivu'],
     repertoire: ['armed_clash', 'shelling', 'displacement', 'troop_movement', 'roadblock'],
     strength: '6 000–8 000',
+    // The press calls it FRN since October 2026, when it succeeded AFC/M23.
     aliases: [
-      'm23', 'm 23', 'm-23', 'mouvement du 23 mars', 'mouvement du 23 mars',
+      'frn', 'frn m23', 'm23 frn', 'front pour la refondation de la nation', 'front de la refondation pour la nation',
+      'front pour la refondation', 'm23', 'm 23', 'm-23', 'mouvement du 23 mars', 'mouvement du 23 mars',
       'afc m23', 'afc', 'alliance fleuve congo', 'rebelles du m23',
       'waasi wa m23', 'batu ya m23',
     ],
@@ -93,6 +95,30 @@ export const ACTORS: Actor[] = [
       'zaire', 'milice zaire', 'miliciens zaire', 'fpic',
       'force patriotique et integrationniste du congo', 'groupe zaire',
     ],
+  },
+  {
+    name: 'CRP', side: 'nsag',
+    aor: ['Ituri'],
+    repertoire: ['armed_clash', 'displacement', 'troop_movement'],
+    aliases: ['crp', 'convention pour la revolution populaire', 'milice crp'],
+  },
+  {
+    name: 'Mobondo', side: 'nsag',
+    aor: ['Kwango', 'Mai-Ndombe', 'Kinshasa'],
+    repertoire: ['armed_clash', 'roadblock', 'massacre'],
+    aliases: ['mobondo', 'miliciens mobondo', 'milice mobondo'],
+  },
+  {
+    name: 'Mai-Mai Bakata Katanga', side: 'nsag',
+    aor: ['Haut-Katanga', 'Tanganyika', 'Haut-Lomami'],
+    repertoire: ['armed_clash', 'arson', 'displacement'],
+    aliases: ['bakata katanga', 'mai mai bakata katanga', 'mayi mayi bakata katanga'],
+  },
+  {
+    name: 'FDNB', side: 'foreign_state',
+    aor: ['Sud-Kivu'],
+    repertoire: ['armed_clash', 'troop_movement'],
+    aliases: ['fdnb', 'armee burundaise', 'force de defense nationale du burundi', 'militaires burundais'],
   },
   {
     name: 'FRPI', side: 'nsag',
@@ -280,6 +306,8 @@ for (const a of ACTORS) {
 export const MAX_ACTOR_TOKENS = Math.max(
   ...[...ACTOR_INDEX.keys()].map((k) => k.split(' ').length),
 );
+
+export const lookupFoldedActor = (key: string): Actor | undefined => ACTOR_INDEX.get(key);
 
 export function lookupActor(name: string): Actor | undefined {
   return ACTOR_INDEX.get(foldKey(name));

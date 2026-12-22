@@ -43,7 +43,7 @@ import {
   type EventStatus, type GeoPoint, type Adjudication, type EventType,
 } from './schema';
 import { extract, resolveLocation, type Extraction } from './extract';
-import { classifyEvent } from './classify';
+import { classifyEvent, isSecurityRelevant } from './classify';
 import {
   clusterRecords, type DedupeRecord, type PairScore,
 } from './dedupe';
@@ -54,13 +54,15 @@ import {
   emptyReliability, type ReliabilityState,
 } from './reliability';
 import { getBus, TOPICS, type StreamBus } from './bus';
-import { reverseGeocode } from './gazetteer';
+import { provinceNamed, reverseGeocode } from './gazetteer';
 
 /* ── Normalisation ───────────────────────────────────────────────── */
 
 export interface NormalizedRecord {
   event: FusedEvent;
   extraction: Extraction;
+  /** False for general news: no event type, no harm, no security cue. */
+  relevant: boolean;
 }
 
 export function normalizeReport(
@@ -103,6 +105,10 @@ export function normalizeReport(
       };
       province = resolved.province;
       territory = resolved.territory;
+    } else {
+      // Known province, unknown spot: keep it for the regional figures but
+      // draw no point — a dot at a centroid claims a place nobody reported.
+      province = provinceNamed(raw.text);
     }
   }
 
@@ -179,7 +185,7 @@ export function normalizeReport(
     event.geo = { admin: { province, territory } };
   }
 
-  return { event, extraction: ex };
+  return { event, extraction: ex, relevant: isSecurityRelevant(raw.text, cls, ex) };
 }
 
 /** A short, neutral description. Prefers the first sentence; falls back
@@ -357,6 +363,9 @@ export interface PipelineSnapshot {
   stats: {
     ingested: number;
     normalized: number;
+    /** Reports set aside: unrelated to security, or with neither a place
+     *  nor a recognisable event type. */
+    offTopic: number;
     /** Distinct events currently retained — active window plus frozen.
      *  Must be the number the UI reports, since it is the population every
      *  other published figure is drawn from. Reporting only the active
@@ -405,7 +414,7 @@ export class FusionPipeline {
 
   private stats = {
     ingested: 0, normalized: 0, clusters: 0, duplicatesCollapsed: 0,
-    reports: 0, comparisons: 0, alerts: 0, lastFlushMs: 0,
+    offTopic: 0, reports: 0, comparisons: 0, alerts: 0, lastFlushMs: 0,
   };
 
   constructor(opts: PipelineOptions = {}) {
@@ -435,10 +444,12 @@ export class FusionPipeline {
       this.unsubs.push(
         this.bus.subscribe<RawReport>('normaliser', topic, (msg) => {
           this.stats.ingested++;
-          const { event } = normalizeReport(msg.value, this.reliability);
-          // Reports we cannot place *and* cannot type carry no usable
-          // signal; drop them here rather than polluting the window.
-          if (!event.location && event.event_type === 'unknown') return;
+          const { event, relevant } = normalizeReport(msg.value, this.reliability);
+          // Prices, football and conferences come down the same press feeds,
+          // and a report we can neither place nor type carries no usable
+          // signal. Both are counted, not plotted as incidents.
+          const unusable = !event.location && event.event_type === 'unknown';
+          if (unusable || (topic === TOPICS.RAW_NEWS && !relevant)) { this.stats.offTopic++; return; }
           this.bus.produce(TOPICS.NORMALIZED, event.event_id, event, 'normaliser');
         }),
       );
