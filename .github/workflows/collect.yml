@@ -39,8 +39,9 @@ jobs:
         with:
           ref: data
           path: data
-          # Full history only when rebuilding from it.
-          fetch-depth: ${{ inputs.backfill && 0 || 1 }}
+          # Full history only when rebuilding from it. Quoted: a bare 0 is
+          # false in an expression and would always fall through to 1.
+          fetch-depth: ${{ inputs.backfill && '0' || '1' }}
         continue-on-error: true
 
       - name: Ensure data branch exists
