@@ -1,1 +1,1 @@
-{"generatedAt":"2026-12-26T05:42:36.869Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2026-12-26T11:56:48.106Z","total":1,"aircraft":[{"icao":"090020","callsign":"SOR630","country":"Angola","lon":13.1302,"lat":-9.5541,"alt":6096,"onGround":false,"velocity":128.38,"heading":189.69}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
