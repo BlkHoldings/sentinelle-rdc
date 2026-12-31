@@ -1,15 +1,16 @@
 {
- "generatedAt": "2026-12-30T22:26:47.527Z",
- "startedAt": "2026-12-30T22:26:31.463Z",
+ "generatedAt": "2026-12-31T03:02:57.628Z",
+ "startedAt": "2026-12-31T03:01:55.770Z",
  "total": 1500,
  "newestRecordAt": "2026-12-30T22:06:33.000Z",
  "sources": [
   {
    "id": "gdelt",
    "name": "GDELT",
-   "ok": true,
-   "count": 188,
-   "ms": 12983
+   "ok": false,
+   "count": 0,
+   "ms": 10493,
+   "error": "fetch failed"
   },
   {
    "id": "x",
@@ -32,28 +33,28 @@
    "name": "Actualité.cd",
    "ok": true,
    "count": 10,
-   "ms": 1458
+   "ms": 6064
   },
   {
    "id": "reliefweb",
    "name": "ReliefWeb RDC",
    "ok": true,
    "count": 20,
-   "ms": 515
+   "ms": 773
   },
   {
    "id": "un_news",
    "name": "UN News",
    "ok": true,
-   "count": 7,
-   "ms": 217
+   "count": 8,
+   "ms": 88
   },
   {
    "id": "opensky",
    "name": "OpenSky (ADS-B)",
    "ok": true,
-   "count": 1,
-   "ms": 449
+   "count": 0,
+   "ms": 477
   }
  ],
  "note": "Instantané de sources ouvertes, collecté côté serveur. Aucune interception. Un signalement de presse n’est pas un fait vérifié."
