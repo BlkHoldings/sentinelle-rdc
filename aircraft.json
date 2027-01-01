@@ -1,1 +1,1 @@
-{"generatedAt":"2027-01-01T12:41:01.043Z","total":0,"aircraft":[],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
+{"generatedAt":"2027-01-01T20:28:48.962Z","total":1,"aircraft":[{"icao":"3c4a13","callsign":"","country":"Germany","lon":13.3219,"lat":-10.0265,"alt":10965.18,"onGround":false,"velocity":256.39,"heading":341.64}],"note":"Aviation publique (ADS-B) au-dessus de la zone. Données de sécurité aérienne, pas de surveillance d’individus."}
